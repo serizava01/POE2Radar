@@ -1,0 +1,43 @@
+name: Build and Release .NET Framework App
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup MSBuild
+        uses: microsoft/setup-msbuild@v2
+
+      - name: Setup NuGet
+        uses: NuGet/setup-nuget@v2
+
+      - name: Restore NuGet Packages
+        run: nuget restore POE2Radar.slnx
+
+      - name: Build Project
+        run: msbuild POE2Radar.slnx /p:Configuration=Release /p:OutDir=${{ github.workspace }}\output\
+
+      - name: Zip Output
+        shell: pwsh
+        run: |
+          Compress-Archive -Path "${{ github.workspace }}\output\*" -DestinationPath "${{ github.workspace }}\Releases.zip" -Force
+
+      - name: Create Release
+        uses: softprops/action-gh-release@v3
+        with:
+          files: Releases.zip
+          fail_on_unmatched_files: true
+          generate_release_notes: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
