@@ -236,11 +236,6 @@ internal static class DashboardHtml
 </style>
 </head>
 <body>
-<a id="updateBanner" href="#" target="_blank" rel="noopener" hidden
-   style="display:none;align-items:center;gap:10px;padding:7px 18px;background:var(--amber);color:#141108;font-weight:600;text-decoration:none;font-size:12px">
-  <span>&#x2B06; อัปเดตใหม่พร้อมใช้งาน</span><span id="updateMsg" style="font-weight:400"></span><span style="margin-left:auto;text-decoration:underline">ดาวน์โหลด &rarr;</span>
-</a>
-
 <div class="app" id="appShell">
   <!-- Left DevTools Rail -->
   <aside class="rail">
@@ -1400,21 +1395,9 @@ function renderState(){
   } else { mc.hidden=true; }
 }
 
-async function checkVersion(){
-  try{
-    const v=await getJSON('/api/version');
-    if(v && v.updateAvailable){
-      const b=$('#updateBanner');
-      $('#updateMsg').textContent=` — ${v.latest||''} (เวอร์ชันปัจจุบัน v${v.current||'?'})`;
-      b.href=v.url||'#'; b.hidden=false; b.style.display='flex';
-    }
-  }catch(_){}
-}
-
 wireSettings(); wireHpBars(); wireTerrain(); wireGround(); wireHover(); wireMono(); wireExchange();
 loadIcons().then(()=>{ loadSettings(); refreshNavAndWorld(); });
 tick(); setInterval(tick, 1000);
-checkVersion();
 </script>
 </body>
 </html>
