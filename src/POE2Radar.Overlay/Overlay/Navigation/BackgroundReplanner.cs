@@ -99,6 +99,9 @@ public sealed class BackgroundReplanner : IDisposable
                 try
                 {
                     var waypoints = _planner.Plan(req.Terrain, req.Start, req.Goal);
+                    // หาเส้นทางเดินไม่เจอ (เช่น บอสอยู่ในอารีน่าที่เดินเข้าไม่ถึง/ต้องขึ้นลิฟต์): วาดเส้นตรงไปหาเป้าหมาย
+                    // แทนที่จะไม่แสดงอะไรเลย (เส้นตรง = ไม่มีเส้นทางเดินที่รู้จัก)
+                    if (waypoints.Count == 0) waypoints = new[] { req.Start, req.Goal };
                     _results.Enqueue(new Result(req.TargetId, (req.Goal.x, req.Goal.y), waypoints));
                 }
                 catch (Exception ex)

@@ -317,7 +317,7 @@ internal static class DashboardHtml
                 <div class="vtop"><span>พลังชีวิต (Life)</span><b id="hpNum">0%</b></div>
                 <div class="vbar hp"><i id="hpBar" style="width:0%"></i></div>
               </div>
-              <div class="vital-box">
+              <div class="vital-box" id="esBox">
                 <div class="vtop"><span>เกราะพลังงาน (Energy Shield)</span><b id="esNum">0%</b></div>
                 <div class="vbar es"><i id="esBar" style="width:0%"></i></div>
               </div>
@@ -394,13 +394,15 @@ internal static class DashboardHtml
         <button class="chip" data-ecat="Chest">Chest</button>
         <button class="chip" data-ecat="Transition">Transition</button>
         <button class="chip" data-ecat="Npc">NPC</button>
-        <button class="chip" data-ecat="Other">Other / POI</button>
+        <button class="chip" data-ecat="Other">Other</button>
+        <button class="chip" data-ecat="__poi" title="เอนทิตีที่มี MinimapIcon = ธง/ไอคอนบนมินิแมป (บอส, จุดสำคัญ)">&#9873; POI (ไอคอนมินิแมป)</button>
+        <button class="chip" data-ecat="__elite" title="Rarity = Rare หรือ Unique (ชื่อสีทอง/ส้ม)">อีลิท (Rare/Unique)</button>
         <input class="inp" id="entSearch" style="flex:1;min-width:200px" placeholder="ค้นหาชื่อ, metadata, หรือกดคลิกแถวเพื่อปักหมุดนำทาง...">
         <button class="btn" id="entRefreshBtn">&#8635; รีเฟรช</button>
       </div>
       <div class="tbl-wrap">
         <table>
-          <thead><tr><th>นำทาง</th><th>หมวด</th><th>ชื่อ / Metadata</th><th>ระดับ</th><th>ระยะ</th><th>พิกัด</th></tr></thead>
+          <thead><tr><th>นำทาง</th><th>หมวด</th><th>ชื่อ / Metadata</th><th>ระดับ</th><th>มินิแมป</th><th>ระยะ</th><th>พิกัด</th></tr></thead>
           <tbody id="entTbody"></tbody>
         </table>
       </div>
@@ -445,6 +447,7 @@ internal static class DashboardHtml
           <div class="row">
             <div class="flex-row" id="atlasPresets">
               <span style="color:var(--ink-dim);font-size:12px">ชุดด่วน:</span>
+              <button class="chip" data-preset="castles">Castles</button>
               <button class="chip" data-preset="citadels">&#9733; Citadels</button>
               <button class="chip" data-preset="deadly">&#9760; Deadly Boss</button>
               <button class="chip" data-preset="bosses">Bosses</button>
@@ -542,7 +545,7 @@ internal static class DashboardHtml
           <div>
             <div class="sec-head">เสาหิน Expedition (Monolith Rewards)</div>
             <div class="group">
-              <div class="row"><div class="rl"><div class="t">เปิดใช้งานคำนวณรางวัลเสาหิน</div></div>
+              <div class="row"><div class="rl"><div class="t">เปิดใช้งานคำนวณรางวัลเสาหิน</div><div class="d">ทดลองในเวอร์ชัน 1.0 การทำนายรางวัลและราคาอาจคลาดเคลื่อน (ไอคอนบนแผนที่ยังทำงานแม้ปิดอยู่)</div></div>
                 <label class="sw"><input type="checkbox" data-mono="enabled"><span class="track"></span><span class="knob"></span></label></div>
               <div class="row"><div class="rl"><div class="t">มูลค่าขั้นต่ำที่แสดง / ลากเส้น (Ex)</div></div>
                 <input class="inp num" type="number" step="1" min="0" data-mono="minValueEx"></div>
@@ -606,16 +609,16 @@ internal static class DashboardHtml
                 <label class="sw"><input type="checkbox" data-set="useCuratedLandmarks"><span class="track"></span><span class="knob"></span></label>
               </div>
               <div class="row">
-                <div class="rl"><div class="t">ออโต้: แมพถัดไป [Next Map]</div><div class="d">ลากเส้นไปประตู / ทางออก / พอร์ทัลอัตโนมัติ</div></div>
-                <label class="sw"><input type="checkbox" data-set="autoPathNextMap"><span class="track"></span><span class="knob"></span></label>
+                <div class="rl"><div class="t">ออโต้นำทาง (Auto-path tags)</div><div class="d">กดเลือกประเภทที่ให้ลากเส้นไปหาอัตโนมัติ (ไฟเขียว = เปิด)</div></div>
               </div>
+              <div class="row"><div id="apChips" class="flex-row">
+                <span class="chip" data-apchip="autoPathNextMap" title="ลากเส้นไปประตู / ทางออก / พอร์ทัลอัตโนมัติ">แมพถัดไป [Next Map]</span>
+                <span class="chip" data-apchip="autoPathStatOrPoint" title="รวมแท่นบูชา ศาลเจ้า โมโนลิธ ซิทาเดล และบอส (มอนสเตอร์ Unique)">พ้อย / สเตตัส / บอส [+Point/Stat]</span>
+                <span class="chip" data-apchip="autoPathQuestItem" title="คีย์เวิร์ดกว้างมาก (chest, item, expedition) แนะนำให้ปิดไว้ก่อน">เควส / ไอเทม [Quest]</span>
+              </div></div>
               <div class="row">
-                <div class="rl"><div class="t">ออโต้: พ้อย / สเตตัส / บอส [+Point/Stat]</div><div class="d">รวมแท่นบูชา ศาลเจ้า โมโนลิธ ซิทาเดล และบอส</div></div>
-                <label class="sw"><input type="checkbox" data-set="autoPathStatOrPoint"><span class="track"></span><span class="knob"></span></label>
-              </div>
-              <div class="row">
-                <div class="rl"><div class="t">ออโต้: เควส / ไอเทม [Quest]</div><div class="d">คีย์เวิร์ดกว้างมาก (chest, item, expedition) แนะนำให้ปิดไว้ก่อน</div></div>
-                <label class="sw"><input type="checkbox" data-set="autoPathQuestItem"><span class="track"></span><span class="knob"></span></label>
+                <div class="rl"><div class="t">ปรับความสูงเส้นนำทาง (Path Z offset)</div><div class="d">เส้นลอยเหนือพื้น → ลองใส่ค่าติดลบ เช่น -30 / จมพื้น → ใส่ค่าบวก (หน่วยโลกเกม, 0 = ค่าเดิม)</div></div>
+                <input class="inp num" type="number" step="5" min="-600" max="600" data-set="pathGroundZOffset">
               </div>
               <div class="row">
                 <div class="rl"><div class="t">จำกัดเฟรมเรต Overlay (FPS Cap)</div><div class="d">ค่าที่แนะนำคือ 60–144 FPS</div></div>
@@ -885,20 +888,29 @@ async function loadEntities(){
 function renderEntitiesTable(){
   const tb = $('#entTbody'); if(!tb) return;
   let rows = entitiesCache;
-  if(entCatFilter) rows = rows.filter(e => (e.category||'').toLowerCase() === entCatFilter.toLowerCase());
+  if(entCatFilter === '__poi') rows = rows.filter(e => e.poi);
+  else if(entCatFilter === '__elite') rows = rows.filter(e => e.rarity === 'Rare' || e.rarity === 'Unique');
+  else if(entCatFilter) rows = rows.filter(e => (e.category||'').toLowerCase() === entCatFilter.toLowerCase());
   if(entQuery) rows = rows.filter(e => ((e.name||'')+' '+(e.metadata||'')).toLowerCase().includes(entQuery));
   tb.innerHTML = rows.slice(0, 300).map(e => {
     const nid = 'e:' + e.id;
     const sel = navSelected.has(nid);
+    // สัญลักษณ์เทียบกับมินิแมปในเกม: ธง POI (บอส/จุดสำคัญ) · อีลิท (Rare/Unique) · จุดแดง (มอนปกติ)
+    const mm = e.poi
+      ? `<span style="color:#ffd24a;font-weight:700">&#9873; POI${e.iconComplete?' (เสร็จแล้ว)':''}</span>`
+      : (e.category === 'Monster'
+          ? ((e.rarity === 'Rare' || e.rarity === 'Unique') ? '<span style="color:var(--rare)">อีลิท</span>' : '<span style="color:var(--ink-faint)">จุดแดง</span>')
+          : '<span style="color:var(--ink-faint)">—</span>');
     return `<tr style="cursor:pointer" data-eid="${esc(nid)}">
       <td><span class="chip${sel?' on':''}" style="padding:2px 8px">${sel?'กำลังนำทาง':'ปักหมุด'}</span></td>
       <td>${esc(e.category)}</td>
       <td title="${esc(e.metadata)}"><b>${esc(e.name||'—')}</b> <span class="mono" style="color:var(--ink-faint);font-size:11px">${esc(e.metadata)}</span></td>
       <td class="rar-${esc(e.rarity)}">${esc(e.rarity)}</td>
+      <td>${mm}</td>
       <td class="mono">${e.dist}m</td>
       <td class="mono">(${Math.round(e.x)}, ${Math.round(e.y)})</td>
     </tr>`;
-  }).join('') || '<tr><td colspan="6" style="text-align:center;color:var(--ink-dim);padding:24px">ไม่พบข้อมูลเอนทิตี</td></tr>';
+  }).join('') || '<tr><td colspan="7" style="text-align:center;color:var(--ink-dim);padding:24px">ไม่พบข้อมูลเอนทิตี</td></tr>';
   $$('#entTbody tr[data-eid]').forEach(tr => tr.onclick = () => toggleNav(tr.dataset.eid));
 }
 $$('[data-ecat]').forEach(c => c.onclick = () => {
@@ -923,6 +935,7 @@ async function loadSettings(){
       else if(el.classList.contains('keyin')) el.value=vkToChar(s[k]);
       else if(s[k]!==undefined) el.value=s[k];
     });
+    $$('[data-apchip]').forEach(c=>c.classList.toggle('on', !!s[c.dataset.apchip]));
     // Auto-Flask toggle sync (header)
     const afToggle = $('#autoFlaskToggle');
     if (afToggle) afToggle.checked = !!s.autoFlaskEnabled;
@@ -949,6 +962,8 @@ function wireSettings(){
     else if(el.tagName==='SELECT') el.onchange=()=>saveSetting(k,el.value);
     else el.onchange=()=>{ const v=parseFloat(el.value); if(!isNaN(v)) saveSetting(k,v); };
   });
+  // Auto-path tag chips: click toggles the matching boolean setting
+  $$('[data-apchip]').forEach(c=>c.onclick=()=>{ const on=!c.classList.contains('on'); c.classList.toggle('on',on); saveSetting(c.dataset.apchip,on); });
   // Auto-Flask toggle (header)
   const afToggle = $('#autoFlaskToggle');
   if (afToggle) afToggle.onchange = () => saveSetting('autoFlaskEnabled', afToggle.checked);
@@ -1261,7 +1276,7 @@ $('#lmImport').onclick=()=>{
 
 /* ── Atlas Tab (/api/atlas, /api/atlas-highlight) ── */
 let atlasOptsWired=false, atlasGroupsData=[];
-const CATCOL={Boss:'#f26464',Mechanic:'#54a3ff',Influence:'#b388ff',Hidden:'#ff5db1',Citadel:'#e5b546',Tower:'#2fd38c',Temple:'#d98a2b',Vaal:'#c0395a',Unique:'#c678dd',Merchant:'#5aa9e6',Map:'#9aa0ad',Type:'#d98a2b'};
+const CATCOL={Boss:'#f26464',Mechanic:'#54a3ff',Influence:'#b388ff',Hidden:'#ff5db1',Citadel:'#e5b546',Castle:'#ef8752',Tower:'#2fd38c',Temple:'#d98a2b',Vaal:'#c0395a',Unique:'#c678dd',Merchant:'#5aa9e6',Map:'#9aa0ad',Type:'#d98a2b'};
 async function loadAtlas(){
   $('#atlasStatus').textContent='กำลังอ่านข้อมูล...';
   if(!atlasOptsWired){
@@ -1338,6 +1353,11 @@ async function postAtlasHighlight(){
   const rows=atlasData?atlasFilterRows(atlasData):[];
   const rules=rows.filter(r=>{const k=r.title.toLowerCase(); return atlasHl.has(k)||atlasNav.has(k)||atlasArrow.has(k);})
     .map(r=>{const k=r.title.toLowerCase(); return {tag:r.title,color:(CATCOL[r.cat]||'#2fd38c'),track:atlasHl.has(k),nav:atlasNav.has(k),arrow:atlasArrow.has(k)};});
+  // Retain saved targets absent from this character's current atlas (v0.19.3).
+  const posted=new Set(rules.map(r=>r.tag.toLowerCase()));
+  for(const k of new Set([...atlasHl,...atlasNav,...atlasArrow])){
+    if(!posted.has(k)) rules.push({tag:k,track:atlasHl.has(k),nav:atlasNav.has(k),arrow:atlasArrow.has(k)});
+  }
   try{ await fetch('/api/atlas-highlight',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({rules})}); flashSaved(); }catch(_){}
 }
 $('#atlasRefresh').onclick=loadAtlas;
@@ -1346,6 +1366,7 @@ $('#atlasHlFilter').oninput=renderAtlas;
 $('#atlasHlSelOnly').onclick=e=>{ atlasHlSelOnly=!atlasHlSelOnly; e.target.classList.toggle('on',atlasHlSelOnly); renderAtlas(); };
 $$('[data-group]').forEach(b=>b.onclick=()=>{ atlasGroup=b.dataset.group; $$('[data-group]').forEach(x=>x.classList.toggle('on',x===b)); renderAtlas(); });
 const ATLAS_PRESETS={
+  castles:{m:r=>r.group==='Kind'&&r.title==='Castle',trk:1,nav:1,arw:1},
   citadels:{m:r=>r.cat==='Citadel'||/citadel/i.test(r.title),trk:1,nav:1,arw:1},
   deadly:{m:r=>/deadly/i.test(r.title),trk:1,nav:1,arw:0},
   bosses:{m:r=>/boss/i.test(r.title),trk:1,nav:0,arw:0},
@@ -1362,7 +1383,8 @@ $$('#atlasPresets [data-preset]').forEach(b=>b.onclick=()=>{
 function renderState(){
   const s=state; if(!s) return;
   const hp=Math.max(0,Math.min(100,s.hpPct||0)), mp=Math.max(0,Math.min(100,s.manaPct||0)), es=Math.max(0,Math.min(100,s.esPct||0));
-  $('#hpBar').style.width=hp+'%'; $('#mpBar').style.width=mp+'%'; $('#esBar').style.width=es+'%';
+  const esBox=$('#esBox'); if(esBox) esBox.style.display = (s.hasEs===false) ? 'none' : '';
+$('#hpBar').style.width=hp+'%'; $('#mpBar').style.width=mp+'%'; $('#esBar').style.width=es+'%';
   $('#hpNum').textContent=hp.toFixed(0)+'%'; $('#mpNum').textContent=mp.toFixed(0)+'%'; $('#esNum').textContent=es.toFixed(0)+'%';
 
   const areaName=(s.areaName&&s.areaName!==s.areaCode)?s.areaName:(s.areaCode||'—');

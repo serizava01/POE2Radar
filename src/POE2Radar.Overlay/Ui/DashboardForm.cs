@@ -12,6 +12,7 @@ public class DashboardForm : Form
     private readonly WebView2 _webView;
     private readonly string _url;
     private bool _allowClose;
+    private bool _placed;   // วางทับหน้าต่างเกมแล้วหรือยัง (หลังจากนั้นเคารพตำแหน่งที่ผู้ใช้ลากไว้)
 
     public DashboardForm(int port = 7777)
     {
@@ -22,6 +23,7 @@ public class DashboardForm : Form
         MinimumSize = new Size(920, 620);
         StartPosition = FormStartPosition.CenterScreen;
         BackColor = Color.FromArgb(17, 17, 19);
+        TopMost = true;   // ลอยเหนือหน้าต่างเกม (เกมต้องเป็นโหมด Windowed / Borderless)
 
         _webView = new WebView2
         {
@@ -34,6 +36,36 @@ public class DashboardForm : Form
     }
 
     public void PrepareForExit() => _allowClose = true;
+
+    /// <summary>แสดงหน้าต่างทับเกมแล้วรับโฟกัสคีย์บอร์ด (พิมพ์/คลิกตั้งค่าได้ทันทีโดยไม่ต้องสลับหน้าต่าง)
+    /// ครั้งแรกจะวางกลางหน้าต่างเกม หลังจากนั้นจำตำแหน่งที่ผู้ใช้ลากไว้ ยกเว้นถ้าหลุดออกนอกเกมจะดึงกลับ</summary>
+    public void ShowOverGame(IntPtr gameHwnd)
+    {
+        if (GameWindowDock.TryGetRect(gameHwnd, out var g))
+        {
+            var gameRect = Rectangle.FromLTRB(g.Left, g.Top, g.Right, g.Bottom);
+            if (!_placed || !gameRect.IntersectsWith(Bounds))
+            {
+                var w = Math.Min(Width, (int)(gameRect.Width * 0.92));
+                var h = Math.Min(Height, (int)(gameRect.Height * 0.92));
+                StartPosition = FormStartPosition.Manual;
+                Bounds = new Rectangle(gameRect.Left + (gameRect.Width - w) / 2, gameRect.Top + (gameRect.Height - h) / 2, w, h);
+                _placed = true;
+            }
+        }
+        if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal;
+        TopMost = true;
+        Show();
+        GameWindowDock.ForceForeground(Handle);
+        Activate();
+    }
+
+    /// <summary>ซ่อนหน้าต่างแล้วคืนโฟกัสให้เกมทันที (Auto-Flask จะกลับมาทำงาน เพราะเกมเป็นหน้าต่างหลักอีกครั้ง)</summary>
+    public void HideToGame(IntPtr gameHwnd)
+    {
+        Hide();
+        GameWindowDock.ForceForeground(gameHwnd);
+    }
 
     private async void OnFormLoad(object? sender, EventArgs e)
     {

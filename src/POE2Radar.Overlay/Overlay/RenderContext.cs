@@ -86,7 +86,7 @@ public readonly record struct HoverPriceLabel(float X, float Y, float W, float H
 /// <see cref="Ratio"/> is Get/Give for the row; <see cref="Stock"/> is its listed count; <see cref="CumStock"/>
 /// is the running cumulative listed count down the ladder; <see cref="Recommended"/> marks the best (first)
 /// row of its side (drawn highlighted). Carried in <see cref="RenderContext"/> so the renderer just draws it.</summary>
-// One ladder tier: Ratio (normalized want-per-have), Stock/CumStock in SELL units (have-currency), and the
+// One ladder tier: Ratio (normalized want-per-have), Stock/CumStock in the listed currency (want on the available side), and the
 // tier order's raw integer Give/Get amounts (for "clean lot" whole-number listing suggestions).
 public readonly record struct ExchangeRow(double Ratio, long Stock, long CumStock, bool Recommended, long Give = 0, long Get = 0);
 
@@ -239,4 +239,5 @@ public sealed record RenderContext(
     string? ExchangeFillNote = null,   // the recommended-sale-ratio headline for that quantity
     float ExchangePanelX = 0f,         // exchange-window screen rect top-left (pin anchor; 0 = default corner)
     float ExchangePanelY = 0f,
-    bool ExchangeCollapsed = false);   // card shrunk to a small "expand" tab
+    bool ExchangeCollapsed = false,    // card shrunk to a small "expand" tab
+    float PathGroundZOffset = 0f);     // world-unit Z tweak for the ground-plane route lines (+ up / − down)

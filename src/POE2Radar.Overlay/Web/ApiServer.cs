@@ -147,7 +147,7 @@ public sealed class ApiServer : IDisposable
                     areaName = ZoneGuide.Shared.FriendlyName(s.AreaCode),
                     areaAct = ZoneGuide.Shared.Area(s.AreaCode)?.Act ?? 0,
                     mapVisible = s.MapVisible, zoom = s.Zoom,
-                    hpPct = s.HpPct, manaPct = s.ManaPct, esPct = s.EsPct, autoFlask = s.AutoFlask, flask = s.FlaskNote,
+                    hpPct = s.HpPct, manaPct = s.ManaPct, esPct = s.EsPct, hasEs = s.HasEs, autoFlask = s.AutoFlask, flask = s.FlaskNote,
                     player = new { x = s.Player.X, y = s.Player.Y },
                     entityCount = s.Entities.Count,
                     poiCount = s.Entities.Count(e => e.Poi),
@@ -218,7 +218,7 @@ public sealed class ApiServer : IDisposable
                     .Select(e => new
                     {
                         id = e.Id, addr = $"0x{e.Address:X}", category = e.Category.ToString(), metadata = e.Metadata,
-                        name = EntityNameResolver.Shared.ResolveOrShorten(e.Metadata),
+                        name = Poe2Live.IsSupplyChest(e.Metadata) ? Poe2Live.SupplyChestName : EntityNameResolver.Shared.ResolveOrShorten(e.Metadata),
                         poi = e.Poi, iconComplete = e.IconComplete, opened = e.Opened, reaction = e.Reaction, friendly = e.IsFriendly, rarity = e.Rarity.ToString(),
                         mods = e.ModList, itemArt = e.ItemArt, itemName = e.ItemName,
                         x = e.Grid.X, y = e.Grid.Y, hpCur = e.HpCur, hpMax = e.HpMax,
@@ -507,6 +507,7 @@ public sealed class ApiServer : IDisposable
         autoPathStatOrPoint = _settings.AutoPathStatOrPoint,
         autoPathQuestItem = _settings.AutoPathQuestItem,
         routeArrivalClearGrid = _settings.RouteArrivalClearGrid,
+        pathGroundZOffset = _settings.PathGroundZOffset,
         showMapNames = _settings.ShowMapNames,
         autoFlaskEnabled = _settings.AutoFlaskEnabled,
     };
@@ -587,6 +588,7 @@ public sealed class ApiServer : IDisposable
                 case "autoPathStatOrPoint" when TryBool(p.Value, out var b): _settings.AutoPathStatOrPoint = b; applied.Add(p.Name); break;
                 case "autoPathQuestItem" when TryBool(p.Value, out var b): _settings.AutoPathQuestItem = b; applied.Add(p.Name); break;
                 case "routeArrivalClearGrid" when TryFloat(p.Value, out var f): _settings.RouteArrivalClearGrid = Math.Clamp(f, 0f, 60f); applied.Add(p.Name); break;
+                case "pathGroundZOffset" when TryFloat(p.Value, out var f): _settings.PathGroundZOffset = Math.Clamp(f, -600f, 600f); applied.Add(p.Name); break;
                 // Anything else (apiPort, unknown keys) is ignored by design.
                 case "showMapNames" when TryBool(p.Value, out var b): _settings.ShowMapNames = b; applied.Add(p.Name); break;
                 case "autoFlaskEnabled" when TryBool(p.Value, out var b): _settings.AutoFlaskEnabled = b; applied.Add(p.Name); break;
@@ -1062,7 +1064,9 @@ public sealed record RadarState(
     IReadOnlyList<ExchangeRow>? ExchangeOffered = null,
     IReadOnlyList<ExchangeRow>? ExchangeWanted = null,
     int ExchangeHaveQty = 0,
-    string ExchangeFillNote = "")
+    string ExchangeFillNote = "",
+    // false = ตัวละครไม่มีเกราะพลังงาน (ES) — dashboard ซ่อนแถว ES แทนที่จะโชว์ 100% หลอกๆ
+    bool HasEs = true)
 {
     public static readonly RadarState Empty =
         new(false, 0, 0, false, 0, System.Numerics.Vector2.Zero,

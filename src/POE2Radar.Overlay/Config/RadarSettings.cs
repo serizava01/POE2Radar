@@ -22,6 +22,8 @@ public sealed class RadarSettings
 
     // ── Auto-clear route when player arrives within this grid distance of the target (0 = off) ──
     public float RouteArrivalClearGrid { get; set; } = 8f;
+    /// <summary>ปรับความสูงเส้นนำทางในโลก (หน่วย world, + ขึ้น / − ลง) — ใช้เมื่อเส้นลอยเหนือพื้นหรือจมพื้น</summary>
+    public float PathGroundZOffset { get; set; } = 0f;
 
     // ── Landmark clustering. A reusable tile (e.g. a "stairs up" wall piece) recurs in several
     //    disjoint spots — a multi-level dungeon has several stair-up/stair-down sections — so the
@@ -100,6 +102,7 @@ public sealed class RadarSettings
     // Separate guard for the built-in "Map Targets" preset (#6). Distinct from AtlasRulesInitialized so the
     // preset seeds ONCE even on a config from before the preset existed (where RulesInitialized was already
     // true). The seed is ADDITIVE — it only adds the built-in target names/colours, never clears user rules.
+    public bool AtlasCastlesSeeded { get; set; }
     public bool AtlasTargetsSeeded { get; set; }
     // DEBUG: draw EVERY atlas node (overriding the highlight-only rule) — for offset/coverage diagnostics.
     // Off by default: normally only nodes matching AtlasHighlightTags (or manually selected) are drawn.
@@ -163,6 +166,9 @@ public sealed class RadarSettings
     // WaygateDevice waygate) into existing display_rules.json configs. Additive; set true after seeding so a
     // user who deletes the rule keeps it gone. Fresh configs get them via DisplayRules.BuildDefault.
     public bool BuiltInTileRulesSeeded { get; set; }
+    public bool SupplyChestRuleSeeded { get; set; }
+    public bool SupplyChestPathMigrated { get; set; }
+    public bool SupplyEstimateRuleSeeded { get; set; }
 
     // ── Auto-flask master enable (the F8 in-game kill-switch persists here so a disabled state survives
     //    a restart). Defaults off. This is
@@ -205,6 +211,7 @@ public sealed class RadarSettings
     public HoverPriceSettings HoverPrice { get; set; } = new();
 
     // ── Runeshape-monolith reward overlay: value-coloured map icon + N badge + nearby reward panel. ──
+    public bool ExpeditionPricingResetV1 { get; set; }
     public MonolithSettings Monoliths { get; set; } = new();
 
     // ── Currency Exchange (Kalguur market) order-book depth overlay: top-right panel with the best
@@ -440,7 +447,7 @@ public sealed class TerrainSettings
 /// </summary>
 public sealed class MonolithSettings
 {
-    public bool Enabled { get; set; } = true;
+    public bool Enabled { get; set; }
     // Value tiers (best offered reward, Exalted): green ≥ HighlightMinEx, yellow from 0.6×, neutral below.
     public double HighlightMinEx { get; set; } = 30.0;
     public double MinRewardEx { get; set; } = 1.0;       // hide reward rows below this (panel + dashboard)
