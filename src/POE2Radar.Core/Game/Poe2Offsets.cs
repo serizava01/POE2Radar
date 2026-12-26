@@ -61,7 +61,7 @@ public static class Poe2
         public const int AwakeEntities    = 0x750;  // Steam 27464856: awake entities, including the local player
         public const int SleepingEntities = 0x760;  // 1.0 Steam candidate: second entity-tree sentinel
         public const int TerrainMetadata  = 0x940;  // 1.0 Steam: inline terrain constructor; grid vectors retain 0xD0..0x118
-        public const int CurrentAreaLevel = 0x0CC;  // 1.0 Steam: byte read by the "Generating level" log
+        public const int CurrentAreaLevel = 0x0D0;  // 1.0 Steam: byte read by the "Generating level" log0CC
         public const int InstanceSequence = 0x8E0;  // 1.0 Steam: incrementing client counter copied by the area constructor
     }
 
@@ -200,7 +200,9 @@ public static class Poe2
         public const int HoleCount   = 0x38; // ✓ int N — the authoritative recipe hole count ("slots")
         public const int AnchorPos   = 0x3c; // ✓ int — anchor hole index (0-based)
         public const int ListenerSub = 0xA0; // ✓ listener node ptr = station + 0xA0 (2026-06-25 patch shifted +0x08, was 0x98; re-validated live: N=4 Tidal @ hole 3)
-        public const int RuneStride  = 0x68; // ✓ Expedition2Runes row stride (anchorIdx = (rowPtr-base)/stride). 2026-06-25 patch: 0x6c→0x68 (re-validated: delta 0x5B0/0x68 = 14 = Tidal)
+        public const int RuneStride  = 0x7C; // 1.0 Steam 27464856: 34 rows × 124 bytes (PR #24)
+        public const int RowNamePtr = 0x00; // Expedition2Runes row → UTF-16 rune name (PR #19)
+        public const int TableVectorPtr = 0x28; // AnchorHolder → StdVector of rune rows
         public const int RuneCount   = 34;   // ✓ Expedition2Runes rows 0..33
     }
 
@@ -259,6 +261,7 @@ public static class Poe2
     /// sub-struct is at +0x00, so rarity = +0x94). Enum 0=Normal,1=Magic,2=Rare,3=Unique.</summary>
     public static class ModsComponent
     {
+        public const int ItemLevel = 0x240; // ✓ Steam 27491293: body armour 80, Gothic Quarterstaff 25 (upstream v0.20.x)
         public const int Rarity = 0x94;     // ✓ int (0=Normal,1=Magic,2=Rare,3=Unique)
         public const int Identified = 0x90; // ✓ int — 1 = identified, 0 = unidentified. Validated live
                                             // 2026-06-12 by diffing an identified unique (Earthbound=1) vs
@@ -330,6 +333,8 @@ public static class Poe2
     public static class SocketsComponent
     {
         public const int Owner          = 0x08; // ComponentHeader.EntityPtr
+        public const int SocketTypes    = 0x18; // ✓ Steam 27491293: inline int[6]; one-socket armour and staff
+        public const int MaxSocketSlots = 6;
         public const int SocketedItems  = 0x30; // ⚠ first socketed item entity ptr (then +0x38, …)
     }
 
@@ -574,7 +579,10 @@ public static class Poe2
     /// <c>--tooltip-capture</c>): all 5 offered rewards read as full item entities with no hover needed.</summary>
     public static class Ritual
     {
-        public const int TileSlotItem = 0x4F8; // ✓ item-slot UiElement → reward item Entity (also the flask-bar slot field)
+        // Item-slot UiElement → item Entity (also the flask-bar slot field). Newer Steam build 27491293 moved it from
+        // 0x4F8 to 0x4E0 (upstream v0.20.x). If your game is still on the older build 27464856, swap these two values.
+        public const int TileSlotItem = 0x4E0; // ✓ Steam 27491293: visible inventory slots resolve actual hovered items
+        public const int AlternateTileSlotItem = 0x4F8; // previous layout; validate RenderItem before use
     }
 
     /// <summary>Atlas map-node UiElement (a subclass with its own vtable; ~1200+ instances live in the
@@ -659,5 +667,22 @@ public static class Poe2
         public const int FromUiRoot   = 0x7D8; // *(UiRoot + 0x7D8) → tracker container
         public const int WorldTracker = 0x630; // + 0x630 → world hover tracker
         public const int HoveredEntity = 0x18; // + 0x18 → hovered entity/element
+    }
+
+    /// <summary>Animated component — holds the spawned animated object entity (e.g. ExpeditionMarker's
+    /// elitemarker.ao / ChestCurrency.ao). ✓ validated live 2026-12-18 in Frigid Bluffs Logbook.</summary>
+    public static class Animated
+    {
+        public const int BaseAnimatedEntity = 0x288; // ✓ → Entity whose EntityDetails.Name is the .ao path
+    }
+
+    /// <summary>Classic Expedition (Detonator / Remnants / Markers / Logbooks) HUD and base geometry.
+    /// ✓ validated live 2026-12-18 in Frigid Bluffs Logbook (19 explosives).</summary>
+    public static class Expedition
+    {
+        public const int MapInfoUiChildIndex = 6;    // ✓ UiRoot[6] — area info & map mods list
+        public const int HudUiChildIndex     = 103;  // ✓ UiRoot[102..103] — HUD container (shifts ±1 with active league UI; scanned dynamically)
+        public const float BaseRadiusGrid    = 30f;  // base explosive blast radius in grid cells
+        public const float BaseRangeGrid     = 87f;  // base explosive placement range in grid cells
     }
 }

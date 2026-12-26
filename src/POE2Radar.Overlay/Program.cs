@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Forms;
@@ -27,12 +28,8 @@ internal static class Program
             ? ProcessHandle.AttachToPoE()
             : ProcessHandle.AttachToProcess(int.Parse(args[pidIndex + 1]));
 
-        if (process is null)
-        {
-            MessageBox.Show("PoE2 not running (no matching process found).",
-                "POE2Radar", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-            return 1;
-        }
+        // Game not open: exit right away without a dialog (nothing to attach to).
+        if (process is null) return 1;
 
         var reader = new MemoryReader(process);
 
@@ -60,7 +57,31 @@ internal static class Program
 
         using var dashboardForm = new DashboardForm(app.Settings.ApiPort);
         app.AttachControlForm(dashboardForm);
-        Application.Run(dashboardForm);
+
+        // Close the whole program by itself when the game process goes away.
+        Process? gameProcess = null;
+        try
+        {
+            gameProcess = Process.GetProcessById(process.ProcessId);
+            gameProcess.EnableRaisingEvents = true;
+            gameProcess.Exited += (_, _) =>
+            {
+                try
+                {
+                    if (dashboardForm.IsHandleCreated && !dashboardForm.IsDisposed)
+                        dashboardForm.BeginInvoke(new Action(() => { dashboardForm.PrepareForExit(); dashboardForm.Close(); }));
+                    else
+                        Environment.Exit(0);
+                }
+                catch { Environment.Exit(0); }
+            };
+            if (gameProcess.HasExited) return 0;   // closed between attach and now
+        }
+        catch (ArgumentException) { return 0; }    // the process is already gone
+        catch (InvalidOperationException) { return 0; }
+
+        try { Application.Run(dashboardForm); }
+        finally { gameProcess?.Dispose(); }
 
         app.RequestShutdown();
         radarTask.Wait(TimeSpan.FromSeconds(3));

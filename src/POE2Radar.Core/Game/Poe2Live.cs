@@ -236,14 +236,14 @@ public sealed partial class Poe2Live
     public readonly record struct Vitals(int HpCur, int HpUnreserved, int ManaCur, int ManaUnreserved,
         int EsCur, int EsUnreserved)
     {
-        public float HpPct   => HpUnreserved   > 0 ? 100f * HpCur   / HpUnreserved   : 100f;
+        public float HpPct => HpUnreserved > 0 ? 100f * HpCur / HpUnreserved : 100f;
         public float ManaPct => ManaUnreserved > 0 ? 100f * ManaCur / ManaUnreserved : 100f;
         // ES% is 100 when there is no ES pool (Max 0, or the offset couldn't be confirmed) so an
         // "ES" / "Either" flask trigger never fires on a build that has no shield to restore.
-        public float EsPct   => EsUnreserved   > 0 ? 100f * EsCur   / EsUnreserved   : 100f;
-        public bool  HasEs   => EsUnreserved > 0;
+        public float EsPct => EsUnreserved > 0 ? 100f * EsCur / EsUnreserved : 100f;
+        public bool HasEs => EsUnreserved > 0;
         // false = อ่านพูลมานาไม่ได้ (offset Life.Mana เลื่อน) → ManaPct จะเป็น 100 เสมอ ขวดมานาไม่เคยกด
-        public bool  HasMana => ManaUnreserved > 0;
+        public bool HasMana => ManaUnreserved > 0;
     }
 
     private nint _plLife, _plLifeFor;
@@ -278,8 +278,10 @@ public sealed partial class Poe2Live
     // from each real pool) stay out of reach — we heal a slide, we don't hunt blindly.
     private int ResolveVitalOffset(nint lifeComp, int configured, bool allowEmpty = false)
     {
+        // The known slot can temporarily have Current > Max (e.g. life gained on kill above maximum life).
+        // Keep strict validation for candidate offsets below so an adjacent decoy cannot win the scan.
         if (_reader.TryReadStruct<VitalStruct>(lifeComp + configured, out var v)
-            && (LooksLikeRealPool(v) || (allowEmpty && v.IsEmpty)))
+            && (v.LooksValidAtKnownOffset() || (allowEmpty && v.IsEmpty)))
             return configured;
         int best = -1, bestDist = int.MaxValue;
         for (var off = Math.Max(0x80, configured - 0x18); off <= configured + 0x30; off += 4)
@@ -938,6 +940,12 @@ public sealed partial class Poe2Live
         var name = slash >= 0 ? path[(slash + 1)..] : path;
         return name.EndsWith(".tdt", StringComparison.OrdinalIgnoreCase) ? name[..^4] : name;
     }
+
+    /// <summary>Resolve a named component on <paramref name="entity"/> using the per-area lookup cache.</summary>
+    internal nint ResolveEntityComponent(nint entity, string componentName) => ResolveComponent(entity, componentName);
+
+    // Called only by the optional Expedition reader after the ordinary entity walk.
+    internal IReadOnlyList<string>? ReadExpeditionRemnantMods(nint entity) => ReadMods(entity);
 
     /// <summary>Read the packed walkable grid (one nibble per cell, 2 cells/byte) into a flat 0/1 array.</summary>
     public TerrainData? Terrain(nint areaInstance)
@@ -1637,28 +1645,30 @@ public sealed partial class Poe2Live
         if (_category.TryGetValue(entity, out var c)) return c;
         var meta = ReadMetadata(entity);
         _meta[entity] = meta;
-        c = meta switch
-        {
-            // NPCs FIRST: friendly NPCs (Alva, vendors…) live under "Metadata/Monsters/NPC/…", so the
-            // "/NPC/" check must precede "/Monsters/" or they'd be miscategorized as combat monsters
-            // (and a Unique-rarity NPC would draw the enemy unique star). "/NPC/" is the NPC marker.
-            _ when meta.Contains("/NPC/", StringComparison.Ordinal)         => EntityCategory.Npc,
-            // Real combat monsters only — exclude on-death/aura effect carriers (MonsterMods),
-            // player/ally summons, and invisible effect daemons. Those clutter the map and aren't
-            // fight targets. (Friendly/hostile is applied at draw time via Positioned.Reaction.)
-            _ when meta.Contains("/Monsters/", StringComparison.Ordinal) && IsNonCombat(meta) => EntityCategory.Other,
-            _ when meta.Contains("/Monsters/", StringComparison.Ordinal)   => EntityCategory.Monster,
-            _ when meta.Contains("/Characters/", StringComparison.Ordinal)  => EntityCategory.Player,
-            // Real chests only — exclude breakable props (urns/vases/pots/etc.) under /Chests/.
-            _ when meta.Contains("/Chests", StringComparison.Ordinal) && IsBreakableProp(meta) => EntityCategory.Other,
-            _ when meta.Contains("/Chests", StringComparison.Ordinal)       => EntityCategory.Chest,
-            _ when meta.Contains("Transition", StringComparison.Ordinal)    => EntityCategory.Transition,
-            _ when meta.Contains("/Terrain/", StringComparison.Ordinal)     => EntityCategory.Object,
-            _                                                              => EntityCategory.Other,
-        };
+        c = CategoryForMetadata(meta);
         _category[entity] = c;
         return c;
     }
+
+    private static EntityCategory CategoryForMetadata(string meta) => meta switch
+    {
+        // NPCs FIRST: friendly NPCs (Alva, vendors…) live under "Metadata/Monsters/NPC/…", so the
+        // "/NPC/" check must precede "/Monsters/" or they'd be miscategorized as combat monsters
+        // (and a Unique-rarity NPC would draw the enemy unique star). "/NPC/" is the NPC marker.
+        _ when meta.Contains("/NPC/", StringComparison.Ordinal) => EntityCategory.Npc,
+        // Real combat monsters only — exclude on-death/aura effect carriers (MonsterMods),
+        // player/ally summons, and invisible effect daemons. Those clutter the map and aren't
+        // fight targets. (Friendly/hostile is applied at draw time via Positioned.Reaction.)
+        _ when meta.Contains("/Monsters/", StringComparison.Ordinal) && IsNonCombat(meta) => EntityCategory.Other,
+        _ when meta.Contains("/Monsters/", StringComparison.Ordinal) => EntityCategory.Monster,
+        _ when meta.Contains("/Characters/", StringComparison.Ordinal) => EntityCategory.Player,
+        // Real chests only — exclude breakable props (urns/vases/pots/etc.) under /Chests/.
+        _ when meta.Contains("/Chests", StringComparison.Ordinal) && IsBreakableProp(meta) => EntityCategory.Other,
+        _ when meta.Contains("/Chests", StringComparison.Ordinal) => EntityCategory.Chest,
+        _ when meta.Contains("Transition", StringComparison.Ordinal) => EntityCategory.Transition,
+        _ when meta.Contains("/Terrain/", StringComparison.Ordinal) => EntityCategory.Object,
+        _ => EntityCategory.Other,
+    };
 
     /// <summary>True for "/Chests/" entities that are destructible scenery (urns, vases, pots…) not loot chests.</summary>
     private static bool IsBreakableProp(string meta) =>

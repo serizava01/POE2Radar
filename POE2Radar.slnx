@@ -13,6 +13,5 @@
     <Project Path="src/POE2Radar.Research/POE2Radar.Research.csproj">
       <Platform Solution="*|x64" Project="x64" />
     </Project>
-    <Project Path="src/tests/MarketAndAtlas/MarketAndAtlas.csproj" />
   </Folder>
 </Solution>

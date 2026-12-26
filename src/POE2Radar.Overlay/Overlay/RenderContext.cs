@@ -104,6 +104,33 @@ public sealed record MonolithMarker(
     NumVec2 Grid, int Holes, bool IsUnique, bool Collected, string AnchorName,
     double BestEx, string BestName, uint Color, IReadOnlyList<MonolithReward> Rewards);
 
+/// <summary>One planned explosive step for the Expedition overlay (strictly placement &amp; pathing).</summary>
+public readonly record struct ExpeditionStepMark(int Index, NumVec2 Grid, Vector3 World, bool PlacedNear);
+
+/// <summary>One dangerous/bricking remnant to mark with a red X so the user sees why the explosive path curves around it.</summary>
+public readonly record struct ExpeditionWarningMark(NumVec2 Grid, Vector3 World, string Reason);
+
+/// <summary>Immutable per-frame Expedition overlay payload: strictly explosive placement circles, connecting path,
+/// numbered markers, and red X warning markers on avoided remnants (no in-game settings/score UI).</summary>
+public sealed record ExpeditionOverlayData(
+    NumVec2 DetonatorGrid,
+    Vector3 DetonatorWorld,
+    float RadiusGrid,
+    float RadiusWorld,
+    IReadOnlyList<ExpeditionStepMark> PlannedSteps,
+    IReadOnlyList<Vector3> PlacedExplosives,
+    IReadOnlyList<ExpeditionWarningMark> Warnings,
+    bool ShowPlannedCircles,
+    bool ShowPlacedCircles,
+    bool MergeCircles,
+    bool ShowPathInWorld,
+    bool ShowPathOnMap,
+    bool ShowWarnings,
+    string PlannedCircleColor,
+    string PlacedCircleColor,
+    string WorldPathColor,
+    string MapPathColor);
+
 /// <summary>What the PoE2 renderer needs each frame. Built fresh by <see cref="RadarApp"/>.</summary>
 public sealed record RenderContext(
     bool InGame,
@@ -240,4 +267,9 @@ public sealed record RenderContext(
     float ExchangePanelX = 0f,         // exchange-window screen rect top-left (pin anchor; 0 = default corner)
     float ExchangePanelY = 0f,
     bool ExchangeCollapsed = false,    // card shrunk to a small "expand" tab
-    float PathGroundZOffset = 0f);     // world-unit Z tweak for the ground-plane route lines (+ up / − down)
+    float PathGroundZOffset = 0f,      // world-unit Z tweak for the ground-plane route lines (+ up / − down)
+    // ── Expedition explosive placement & pathing overlay (read-only: circles, path, red X warnings). ──
+    ExpeditionOverlayData? Expedition = null,
+    // ── Stash / inventory value overlay (OFF by default; visible, validated item-slot labels + totals). ──
+    POE2Radar.Overlay.Items.StashValueSnapshot? StashValue = null,
+    StashValueSettings? StashValueConfig = null);
