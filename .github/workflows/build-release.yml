@@ -1,4 +1,4 @@
-name: Build and Release .NET Framework App
+name: Build and Release POE2Radar Overlay
 
 on:
   push:
@@ -16,17 +16,13 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup MSBuild
-        uses: microsoft/setup-msbuild@v2
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
 
-      - name: Setup NuGet
-        uses: NuGet/setup-nuget@v2
-
-      - name: Restore NuGet Packages
-        run: nuget restore src/POE2Radar.Overlay/POE2Radar.Overlay.csproj
-
-      - name: Build Project
-        run: msbuild src/POE2Radar.Overlay/POE2Radar.Overlay.csproj /p:Configuration=Release /p:OutDir="${{ github.workspace }}\output\"
+      - name: Publish Overlay
+        run: dotnet publish src/POE2Radar.Overlay/POE2Radar.Overlay.csproj --configuration Release --output "${{ github.workspace }}\output"
 
       - name: Zip Output
         shell: pwsh
