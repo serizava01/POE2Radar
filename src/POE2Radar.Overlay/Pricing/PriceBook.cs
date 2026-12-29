@@ -20,7 +20,8 @@ public readonly record struct PriceResult(string Name, double Exalted, int Quant
 /// API). Fetches the current league's currency-like + unique prices, converts everything to Exalted, and
 /// indexes them by normalized name AND by 2D-art basename (the bridge to in-game item reads: a dropped
 /// item's RenderItem .dds basename equals poe.ninja's icon basename), caches to disk, and refreshes on a
-/// TTL. Reads are lock-free off volatile snapshots; the whole index is swapped atomically.
+/// TTL. Thai in-game names are translated to poe.ninja names as a fallback during lookup. Reads are
+/// lock-free off volatile snapshots; the whole index is swapped atomically.
 ///
 /// <para>Two poe.ninja endpoints, both returning all rows in one (un-paginated) response:</para>
 /// <list type="bullet">
@@ -70,6 +71,7 @@ public sealed class PriceBook
         WriteIndented = false,
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
     };
+    private static readonly Dictionary<string, string> ThaiToEnglish = LoadThaiToEnglish();
 
     private readonly string _cachePath;
     private readonly object _gate = new();
@@ -168,18 +170,41 @@ public sealed class PriceBook
             ? new PriceResult(p.Name, p.Exalted, p.Quantity, p.Category) : null;
     }
 
-    /// <summary>Look up any priced item (unique or currency) by display name.</summary>
+    /// <summary>Look up any priced item (unique or currency) by display name, translating Thai names when needed.</summary>
     public PriceResult? TryByName(string? name)
     {
         if (string.IsNullOrWhiteSpace(name)) return null;
-        return _byName.TryGetValue(Normalize(name), out var p)
-            ? new PriceResult(p.Name, p.Exalted, p.Quantity, p.Category) : null;
+        var normalized = Normalize(name);
+        if (_byName.TryGetValue(normalized, out var p))
+            return new PriceResult(p.Name, p.Exalted, p.Quantity, p.Category);
+        if (ThaiToEnglish.TryGetValue(normalized, out var englishName) &&
+            _byName.TryGetValue(Normalize(englishName), out p))
+            return new PriceResult(p.Name, p.Exalted, p.Quantity, p.Category);
+        return null;
     }
 
-    /// <summary>Convert an Exalted value to a short display string in the largest sensible unit.</summary>
+    private static Dictionary<string, string> LoadThaiToEnglish()
+    {
+        const string resourceName = "POE2Radar.Overlay.Pricing.thai_to_english.json";
+        using var stream = typeof(PriceBook).Assembly.GetManifestResourceStream(resourceName)
+            ?? throw new InvalidOperationException($"Missing embedded price-name translations: {resourceName}");
+        var translations = JsonSerializer.Deserialize<Dictionary<string, string>>(stream, Json)
+            ?? throw new InvalidOperationException($"Invalid embedded price-name translations: {resourceName}");
+        var result = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var (thaiName, englishName) in translations)
+        {
+            if (string.IsNullOrWhiteSpace(thaiName) || string.IsNullOrWhiteSpace(englishName))
+                throw new InvalidOperationException($"Empty name in embedded price-name translations: {resourceName}");
+            result.Add(thaiName.Trim(), englishName.Trim());
+        }
+        return result;
+    }
+
+    /// <summary>Convert an Exalted value to a short display string in a sensible currency unit.</summary>
     public string Format(double ex)
     {
         if (ExPerDivine > 1 && ex >= ExPerDivine) return $"{ex / ExPerDivine:0.##} div";
+        if (ExPerChaos > 1 && ex >= ExPerChaos) return $"{ex / ExPerChaos:0.##} chaos";
         return $"{ex:0.##} ex";
     }
 

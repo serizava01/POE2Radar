@@ -1,6 +1,7 @@
 using System.Globalization;
 using POE2Radar.Core.Game;
 using POE2Radar.Overlay;
+using POE2Radar.Overlay.Pricing;
 using Entry = POE2Radar.Core.Game.Poe2CurrencyExchange.StockEntry;
 
 CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
@@ -30,4 +31,36 @@ foreach (var suffix in new[] { "Ezomyte", "Maraketh", "Karui", "EzomytePvP", "Ma
 foreach (var code in new[] { "MapStronghold", "MapFortress", "Conquerors_EstateSiege", "ChayulaLeague_Tower" })
     Check(Poe2Atlas.Classify(code) != "Castle", code);
 Check(Poe2Atlas.Classify("MapUberBoss_JadeCitadel") == "Citadel", "Jade Isles");
-Console.WriteLine("Exchange and Atlas regression checks passed.");
+
+var priceCache = Path.Combine(Path.GetTempPath(), $"poe2radar-pricebook-{Guid.NewGuid():N}.json");
+try
+{
+    File.WriteAllText(priceCache, """
+        {
+          "Version": 1,
+          "League": "Test",
+          "FetchedUtc": "2026-01-01T00:00:00Z",
+          "ExPerDivine": 230,
+          "ExPerChaos": 23,
+          "ByArt": {},
+          "ByName": {
+            "Greater Chaos Orb": { "Name": "Greater Chaos Orb", "Exalted": 5, "Quantity": 10, "Category": "Currency" }
+          }
+        }
+        """);
+    var prices = new PriceBook(priceCache);
+    Check(prices.TryByName("Chaos Orb ชั้นสูง") is { Exalted: 5, Name: "Greater Chaos Orb" },
+        "Thai price-name translation");
+    Check(prices.TryByName("Greater Chaos Orb") is { Exalted: 5 }, "English price-name lookup");
+    Check(prices.TryByName("Unmapped Thai item") is null, "Unknown price-name lookup");
+    Check(prices.Format(0.5) == "0.5 ex", "Exalted display below Chaos threshold");
+    Check(prices.Format(10) == "10 ex", "Exalted display below Chaos threshold");
+    Check(prices.Format(23) == "1 chaos", "Chaos display at its Exalted threshold");
+    Check(prices.Format(115) == "5 chaos", "Chaos display between Exalted and Divine");
+    Check(prices.Format(230) == "1 div", "Divine display at its threshold");
+}
+finally
+{
+    if (File.Exists(priceCache)) File.Delete(priceCache);
+}
+Console.WriteLine("Exchange, Atlas, and PriceBook regression checks passed.");
